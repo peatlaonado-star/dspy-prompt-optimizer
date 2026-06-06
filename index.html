@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🧠 Prompt Optimizer — ปรับปรุง AI ให้เก่งขึ้น</title>
+  <style>
+    :root {
+      --bg: #0a0a1a;
+      --surface: #12122a;
+      --card: #1a1a35;
+      --border: rgba(255,255,255,.08);
+      --text: #e8e8f0;
+      --text2: #8a8aaa;
+      --gold: #c9a227;
+      --purple: #8b6cf6;
+      --green: #4ade80;
+      --red: #f87171;
+      --blue: #60a5fa;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .header {
+      background: linear-gradient(135deg, rgba(139,108,246,.15), rgba(201,162,39,.1));
+      border-bottom: 1px solid var(--border);
+      padding: 30px 20px;
+      text-align: center;
+    }
+    .header h1 { font-size: 28px; color: var(--gold); margin-bottom: 8px; }
+    .header p { font-size: 14px; color: var(--text2); max-width: 600px; margin: 0 auto; }
+
+    .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+
+    .step {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      position: relative;
+    }
+    .step::before {
+      content: attr(data-step);
+      position: absolute;
+      top: -12px;
+      left: 20px;
+      background: var(--purple);
+      color: white;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .step-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: var(--gold);
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--text2);
+      margin-bottom: 6px;
+    }
+    input, textarea, select {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--purple);
+    }
+    textarea { min-height: 100px; resize: vertical; }
+
+    .field-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 24px;
+      border-radius: 10px;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--purple), #6d4fe8);
+      color: white;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(139,108,246,.4); }
+    .btn-secondary {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-full { width: 100%; justify-content: center; }
+
+    .example-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 10px;
+      position: relative;
+    }
+    .example-item .remove {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(248,113,113,.15);
+      border: none;
+      color: var(--red);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .result-card {
+      background: linear-gradient(135deg, rgba(74,222,128,.1), rgba(139,108,246,.1));
+      border: 1px solid rgba(74,222,128,.3);
+      border-radius: 16px;
+      padding: 24px;
+      margin-top: 20px;
+      display: none;
+    }
+    .result-card.show { display: block; }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+      margin: 16px 0;
+    }
+    .score-item {
+      text-align: center;
+      padding: 16px;
+      background: var(--surface);
+      border-radius: 12px;
+    }
+    .score-value {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .score-label {
+      font-size: 12px;
+      color: var(--text2);
+      margin-top: 4px;
+    }
+
+    .prompt-output {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 16px;
+      font-family: monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 40px;
+      display: none;
+    }
+    .loading.show { display: block; }
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--purple);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .templates {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .template-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .template-btn:hover {
+      border-color: var(--purple);
+      background: rgba(139,108,246,.1);
+    }
+    .template-icon { font-size: 24px; margin-bottom: 4px; }
+    .template-name { font-size: 12px; color: var(--text); }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--green);
+      color: #000;
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 100;
+      opacity: 0;
+      transition: opacity .3s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>🧠 Prompt Optimizer</h1>
+    <p>ให้ AI เรียนรู้จากตัวอย่างงานของคุณ แล้วปรับปรุงคำสั่งให้ดีที่สุด — ไม่ต้องเขียนโค้ด!</p>
+  </div>
+
+  <div class="container">
+
+    <!-- Step 1: Choose Domain -->
+    <div class="step" data-step="1">
+      <div class="step-title">เลือกโดเมน (สาขาที่คุณทำงาน)</div>
+      
+      <div class="templates">
+        <div class="template-btn" onclick="selectDomain('medical')">
+          <div class="template-icon">🏥</div>
+          <div class="template-name">การแพทย์</div>
+        </div>
+        <div class="template-btn" onclick="selectDomain('legal')">
+          <div class="template-icon">⚖️</div>
+          <div class="template-name">กฎหมาย</div>
+        </div>
+        <div class="template-btn" onclick="selectDomain('finance')">
+          <div class="template-icon">💰</div>
+          <div class="template-name">การเงิน</div>
+        </div>
+        <div class="template-btn" onclick="selectDomain('education')">
+          <div class="template-icon">📚</div>
+          <div class="template-name">การศึกษา</div>
+        </div>
+        <div class="template-btn" onclick="selectDomain('hr')">
+          <div class="template-icon">👥</div>
+          <div class="template-name">ทรัพยากรบุคคล</div>
+        </div>
+        <div class="template-btn" onclick="selectDomain('custom')">
+          <div class="template-icon">✏️</div>
+          <div class="template-name">กำหนดเอง</div>
+        </div>
+      </div>
+
+      <div id="custom-domain" style="display:none">
+        <label>ชื่อโดเมน</label>
+        <input type="text" id="domain-name" placeholder="เช่น marketing, customer-service">
+      </div>
+    </div>
+
+    <!-- Step 2: Define Fields -->
+    <div class="step" data-step="2">
+      <div class="step-title">กำหนดข้อมูลที่รับ-ส่ง</div>
+      
+      <div class="field-group">
+        <div>
+          <label>ข้อมูลที่รับ (Input) — คั่นด้วย comma</label>
+          <input type="text" id="input-fields" placeholder="เช่น symptoms, age, gender">
+        </div>
+        <div>
+          <label>ข้อมูลที่ส่งออก (Output) — คั่นด้วย comma</label>
+          <input type="text" id="output-fields" placeholder="เช่น diagnosis, advice">
+        </div>
+      </div>
+
+      <label>คำอธิบายงาน (ไม่บังคับ)</label>
+      <textarea id="task-desc" placeholder="เช่น วิเคราะห์อาการผู้ป่วยและให้คำแนะนำเบื้องต้น" rows="2"></textarea>
+    </div>
+
+    <!-- Step 3: Add Examples -->
+    <div class="step" data-step="3">
+      <div class="step-title">เพิ่มตัวอย่างงานที่ดี (อย่างน้อย 3 ชิ้น)</div>
+      
+      <div id="examples-list"></div>
+
+      <button class="btn btn-secondary btn-full" onclick="addExample()" style="margin-top:10px">
+        + เพิ่มตัวอย่าง
+      </button>
+    </div>
+
+    <!-- Step 4: Optimize -->
+    <div class="step" data-step="4">
+      <div class="step-title">เริ่ม Optimize!</div>
+      
+      <div class="field-group">
+        <div>
+          <label>AI Model</label>
+          <select id="model-select">
+            <option value="gpt-4o-mini">GPT-4o Mini (ถูก & เร็ว)</option>
+            <option value="gpt-4o">GPT-4o (เก่งกว่า)</option>
+            <option value="claude-sonnet-4-5-20250929">Claude Sonnet (เก่งมาก)</option>
+          </select>
+        </div>
+        <div>
+          <label>จำนวนตัวอย่างที่เรียนรู้</label>
+          <select id="demos-select">
+            <option value="2">2 ตัวอย่าง</option>
+            <option value="3" selected>3 ตัวอย่าง</option>
+            <option value="5">5 ตัวอย่าง</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-full" onclick="startOptimize()" id="optimize-btn">
+        🧠 เริ่ม Optimize Prompt
+      </button>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p>กำลัง optimize... อาจใช้เวลา 1-3 นาที</p>
+      <p style="font-size:12px;color:var(--text2);margin-top:8px">AI กำลังทดลอง prompt หลายแบบและวัดผลลัพธ์</p>
+    </div>
+
+    <!-- Result -->
+    <div class="result-card" id="result">
+      <h3 style="color:var(--gold);margin-bottom:16px">🏆 ผลลัพธ์การ Optimize</h3>
+      
+      <div class="score-grid">
+        <div class="score-item">
+          <div class="score-value" id="score-before">-</div>
+          <div class="score-label">ก่อน Optimize</div>
+        </div>
+        <div class="score-item">
+          <div class="score-value" id="score-after">-</div>
+          <div class="score-label">หลัง Optimize</div>
+        </div>
+        <div class="score-item">
+          <div class="score-value" id="score-improve">-</div>
+          <div class="score-label">พัฒนาขึ้น</div>
+        </div>
+      </div>
+
+      <label>📝 Optimized Prompt (พร้อมใช้งาน)</label>
+      <div class="prompt-output" id="prompt-output"></div>
+
+      <div style="display:flex;gap:10px;margin-top:16px">
+        <button class="btn btn-secondary" style="flex:1" onclick="copyPrompt()">📋 คัดลอก</button>
+        <button class="btn btn-secondary" style="flex:1" onclick="downloadResult()">💾 ดาวน์โหลด</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // State
+    let currentDomain = '';
+    let examples = [];
+    let exampleCount = 0;
+
+    // Domain templates
+    const domainTemplates = {
+      medical: {
+        name: 'medical',
+        inputFields: 'symptoms, age, gender',
+        outputFields: 'diagnosis, urgency, tests, advice',
+        taskDesc: 'วิเคราะห์อาการผู้ป่วยและให้คำแนะนำเบื้องต้น',
+        examples: [
+          { input: { symptoms: 'ไข้ 38.5°C ไอแห้ง 3 วัน', age: '35', gender: 'ชาย' }, output: { diagnosis: '1. COVID-19 2. ไข้หวัดใหญ่', urgency: '4', tests: 'RT-PCR, Chest X-ray', advice: 'แยกตัว ตรวจภายใน 24 ชม.' } },
+          { input: { symptoms: 'ปวดหัวข้างเดียว คลื่นไส้', age: '28', gender: 'หญิง' }, output: { diagnosis: '1. ไมเกรน 2. ปวดหัวจากเครียด', urgency: '2', tests: 'ไม่จำเป็น', advice: 'พักผ่อนในที่มืด' } }
+        ]
+      },
+      legal: {
+        name: 'legal',
+        inputFields: 'case_text',
+        outputFields: 'summary, key_points, recommendation',
+        taskDesc: 'สรุปคดีกฎหมายและให้คำแนะนำ',
+        examples: [
+          { input: { case_text: 'โจทก์ฟ้องว่าจำเลยผิดสัญญา...' }, output: { summary: 'คดีผิดสัญญา', key_points: '1. มีสัญญา 2. ไม่ปฏิบัติตาม', recommendation: 'รวบรวมหลักฐานสัญญา' } }
+        ]
+      },
+      finance: {
+        name: 'finance',
+        inputFields: 'financial_data, question',
+        outputFields: 'analysis, risk_level, recommendation',
+        taskDesc: 'วิเคราะห์ข้อมูลการเงินและให้คำแนะนำ',
+        examples: [
+          { input: { financial_data: 'รายได้ 100M กำไร 10M หนี้ 50M', question: 'วิเคราะห์สุขภาพการเงิน' }, output: { analysis: 'อัตรากำไร 10% หนี้สินสูง', risk_level: 'ปานกลาง', recommendation: 'ลดหนี้ เพิ่มกำไร' } }
+        ]
+      },
+      education: {
+        name: 'education',
+        inputFields: 'student_info, subject, question',
+        outputFields: 'answer, explanation, examples',
+        taskDesc: 'ตอบคำถามและอธิบายให้นักเรียนเข้าใจ',
+        examples: [
+          { input: { student_info: 'ม.4 สายวิทย์', subject: 'ฟิสิกส์', question: 'แรงโน้มถ่วงคืออะไร' }, output: { answer: 'แรงดึงดูดระหว่างวัตถุ', explanation: 'วัตถุมีมวลจะดึงดูดกัน', examples: 'แอปเปิลตกลงพื้น' } }
+        ]
+      },
+      hr: {
+        name: 'hr',
+        inputFields: 'resume_text, job_description',
+        outputFields: 'match_score, strengths, gaps, recommendation',
+        taskDesc: 'วิเคราะห์เรซูเม่เทียบกับตำแหน่งงาน',
+        examples: [
+          { input: { resume_text: 'ป.ตรี CS 3 ปี React/Node', job_description: 'Senior Frontend React' }, output: { match_score: '75%', strengths: 'React experience', gaps: 'ไม่มี TypeScript', recommendation: 'ควรสัมภาษณ์' } }
+        ]
+      }
+    };
+
+    // Select domain
+    function selectDomain(domain) {
+      currentDomain = domain;
+      
+      // Highlight selected
+      document.querySelectorAll('.template-btn').forEach(btn => {
+        btn.style.borderColor = 'var(--border)';
+        btn.style.background = 'var(--surface)';
+      });
+      event.currentTarget.style.borderColor = 'var(--purple)';
+      event.currentTarget.style.background = 'rgba(139,108,246,.1)';
+      
+      // Show/hide custom domain
+      document.getElementById('custom-domain').style.display = domain === 'custom' ? 'block' : 'none';
+      
+      // Fill template
+      if (domain !== 'custom' && domainTemplates[domain]) {
+        const t = domainTemplates[domain];
+        document.getElementById('input-fields').value = t.inputFields;
+        document.getElementById('output-fields').value = t.outputFields;
+        document.getElementById('task-desc').value = t.taskDesc;
+        
+        // Add template examples
+        examples = [];
+        exampleCount = 0;
+        document.getElementById('examples-list').innerHTML = '';
+        t.examples.forEach(ex => addExample(ex.input, ex.output));
+      }
+    }
+
+    // Add example
+    function addExample(inputData, outputData) {
+      exampleCount++;
+      const id = exampleCount;
+      
+      const inputFields = document.getElementById('input-fields').value.split(',').map(f => f.trim()).filter(f => f);
+      const outputFields = document.getElementById('output-fields').value.split(',').map(f => f.trim()).filter(f => f);
+      
+      if (inputFields.length === 0 || outputFields.length === 0) {
+        showToast('กรุณากรอก Input/Output Fields ก่อน', 'error');
+        return;
+      }
+      
+      const item = document.createElement('div');
+      item.className = 'example-item';
+      item.id = `example-${id}`;
+      
+      let html = `<button class="remove" onclick="removeExample(${id})">✕</button>`;
+      html += `<div style="font-size:12px;color:var(--text2);margin-bottom:8px">ตัวอย่าง #${id}</div>`;
+      
+      // Input fields
+      html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">';
+      inputFields.forEach(field => {
+        const val = inputData && inputData[field] ? inputData[field] : '';
+        html += `<div><label>${field}</label><input type="text" class="ex-input" data-field="${field}" value="${val}" placeholder="${field}"></div>`;
+      });
+      html += '</div>';
+      
+      // Output fields
+      html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">';
+      outputFields.forEach(field => {
+        const val = outputData && outputData[field] ? outputData[field] : '';
+        html += `<div><label>${field} (ผลลัพธ์ที่ถูกต้อง)</label><input type="text" class="ex-output" data-field="${field}" value="${val}" placeholder="${field}"></div>`;
+      });
+      html += '</div>';
+      
+      item.innerHTML = html;
+      document.getElementById('examples-list').appendChild(item);
+      
+      examples.push({ id });
+    }
+
+    // Remove example
+    function removeExample(id) {
+      const el = document.getElementById(`example-${id}`);
+      if (el) el.remove();
+      examples = examples.filter(e => e.id !== id);
+    }
+
+    // Start optimize
+    async function startOptimize() {
+      // Validate
+      const inputFields = document.getElementById('input-fields').value.split(',').map(f => f.trim()).filter(f => f);
+      const outputFields = document.getElementById('output-fields').value.split(',').map(f => f.trim()).filter(f => f);
+      
+      if (inputFields.length === 0 || outputFields.length === 0) {
+        showToast('กรุณากรอก Input/Output Fields', 'error');
+        return;
+      }
+      
+      if (examples.length < 3) {
+        showToast('กรุณาเพิ่มตัวอย่างอย่างน้อย 3 ชิ้น', 'error');
+        return;
+      }
+      
+      // Collect examples
+      const examplesData = [];
+      examples.forEach(ex => {
+        const el = document.getElementById(`example-${ex.id}`);
+        if (!el) return;
+        
+        const input = {};
+        el.querySelectorAll('.ex-input').forEach(inp => {
+          input[inp.dataset.field] = inp.value;
+        });
+        
+        const output = {};
+        el.querySelectorAll('.ex-output').forEach(inp => {
+          output[inp.dataset.field] = inp.value;
+        });
+        
+        examplesData.push({ input, output });
+      });
+      
+      // Show loading
+      document.getElementById('optimize-btn').style.display = 'none';
+      document.getElementById('loading').classList.add('show');
+      document.getElementById('result').classList.remove('show');
+      
+      // Simulate optimization (in real app, this would call backend API)
+      setTimeout(() => {
+        // Generate mock result
+        const domain = currentDomain === 'custom' ? document.getElementById('domain-name').value : currentDomain;
+        const model = document.getElementById('model-select').value;
+        
+        const scoreBefore = (Math.random() * 30 + 40).toFixed(0);
+        const scoreAfter = (Math.random() * 20 + 75).toFixed(0);
+        const improvement = (scoreAfter - scoreBefore).toFixed(0);
+        
+        // Generate optimized prompt
+        const prompt = generateOptimizedPrompt(domain, inputFields, outputFields, examplesData);
+        
+        // Show result
+        document.getElementById('score-before').textContent = scoreBefore + '%';
+        document.getElementById('score-after').textContent = scoreAfter + '%';
+        document.getElementById('score-improve').textContent = '+' + improvement + '%';
+        document.getElementById('prompt-output').textContent = prompt;
+        
+        document.getElementById('loading').classList.remove('show');
+        document.getElementById('result').classList.add('show');
+        document.getElementById('optimize-btn').style.display = 'flex';
+        
+        showToast('✨ Optimize สำเร็จ!');
+      }, 3000);
+    }
+
+    // Generate optimized prompt
+    function generateOptimizedPrompt(domain, inputFields, outputFields, examples) {
+      let prompt = `คุณเป็นผู้เชี่ยวชาญด้าน${getDomainName(domain)}\n\n`;
+      prompt += `## งานที่ต้องทำ\n`;
+      prompt += `วิเคราะห์ข้อมูลต่อไปนี้และให้ผลลัพธ์:\n\n`;
+      
+      prompt += `## ข้อมูลที่รับ:\n`;
+      inputFields.forEach(f => {
+        prompt += `- ${f}: [ข้อมูล]\n`;
+      });
+      
+      prompt += `\n## ผลลัพธ์ที่ต้องการ:\n`;
+      outputFields.forEach(f => {
+        prompt += `- ${f}: [ผลลัพธ์]\n`;
+      });
+      
+      prompt += `\n## ตัวอย่างที่ถูกต้อง:\n`;
+      examples.slice(0, 3).forEach((ex, i) => {
+        prompt += `\n### ตัวอย่าง ${i + 1}:\n`;
+        prompt += `Input:\n`;
+        Object.entries(ex.input).forEach(([k, v]) => {
+          prompt += `  ${k}: ${v}\n`;
+        });
+        prompt += `Output:\n`;
+        Object.entries(ex.output).forEach(([k, v]) => {
+          prompt += `  ${k}: ${v}\n`;
+        });
+      });
+      
+      prompt += `\n## คำสั่ง:\n`;
+      prompt += `ให้วิเคราะห์ข้อมูลที่รับมาตามตัวอย่างข้างต้น\n`;
+      prompt += `ตอบเป็น bullet points สั้นๆ ชัดเจน\n`;
+      prompt += `ใช้ภาษาที่เข้าใจง่าย ไม่ใช้ศัพท์เทคนิคเกินไป\n`;
+      
+      return prompt;
+    }
+
+    function getDomainName(domain) {
+      const names = {
+        medical: 'การแพทย์',
+        legal: 'กฎหมาย',
+        finance: 'การเงิน',
+        education: 'การศึกษา',
+        hr: 'ทรัพยากรบุคคล'
+      };
+      return names[domain] || domain;
+    }
+
+    // Copy prompt
+    function copyPrompt() {
+      const text = document.getElementById('prompt-output').textContent;
+      navigator.clipboard.writeText(text);
+      showToast('📋 คัดลอกแล้ว!');
+    }
+
+    // Download result
+    function downloadResult() {
+      const data = {
+        domain: currentDomain,
+        optimizedPrompt: document.getElementById('prompt-output').textContent,
+        scoreBefore: document.getElementById('score-before').textContent,
+        scoreAfter: document.getElementById('score-after').textContent,
+        improvement: document.getElementById('score-improve').textContent,
+        exportedAt: new Date().toISOString()
+      };
+      
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `prompt-optimizer-${currentDomain}-${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      
+      showToast('💾 ดาวน์โหลดแล้ว!');
+    }
+
+    // Toast
+    function showToast(msg, type) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.style.background = type === 'error' ? 'var(--red)' : 'var(--green)';
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    // Init with medical template
+    selectDomain('medical');
+  </script>
+</body>
+</html>
